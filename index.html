@@ -53,12 +53,36 @@
     initUrl.searchParams.set('wrapper', '1');
     frame.src = initUrl.toString();
 
+    // รับคำสั่งจาก GAS iframe
     window.addEventListener('message', function(e) {
-      if (!e.data || e.data.type !== 'GAS_NAVIGATE' || !e.data.url) return;
-      if (String(e.data.url).indexOf('https://script.google.com/') === 0) {
-        var nextUrl = new URL(e.data.url);
-        nextUrl.searchParams.set('wrapper', '1');
-        frame.src = nextUrl.toString();
+      if (!e.data || !e.data.type) return;
+
+      // 1. เปลี่ยนหน้าภายใน iframe (คงค่า wrapper=1 ไว้เสมอ)
+      if (e.data.type === 'GAS_NAVIGATE' && e.data.url) {
+        if (String(e.data.url).indexOf('https://script.google.com/') === 0) {
+          var nextUrl = new URL(e.data.url);
+          nextUrl.searchParams.set('wrapper', '1');
+          frame.src = nextUrl.toString();
+        }
+        return;
+      }
+
+      // 2. บันทึก / ลบ ชื่อผู้ใช้บนโดเมนหลัก (ไม่โดน Safari บล็อก)
+      if (e.data.type === 'SAVE_USERNAME') {
+        try {
+          if (e.data.username) localStorage.setItem('pdi_remember_username', e.data.username);
+          else localStorage.removeItem('pdi_remember_username');
+        } catch (err) {}
+        return;
+      }
+
+      // 3. ส่งชื่อผู้ใช้ที่จำไว้กลับเข้า iframe
+      if (e.data.type === 'GET_USERNAME') {
+        var saved = '';
+        try { saved = localStorage.getItem('pdi_remember_username') || ''; } catch (err) {}
+        if (e.source) {
+          e.source.postMessage({ type: 'SAVED_USERNAME', username: saved }, '*');
+        }
       }
     });
   </script>
