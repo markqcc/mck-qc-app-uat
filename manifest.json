@@ -1,6 +1,7 @@
 {
   "name": "ระบบบันทึกผลการตรวจสอบ (QC)",
   "short_name": "QC System",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
